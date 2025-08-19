@@ -1,12 +1,16 @@
-# React + Vite
+# alexkovalyov.com — React
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Personal site built with React and Vite. Data is loaded from Firebase Realtime Database; UI uses Redux Toolkit and framer-motion.
 
-Currently, two official plugins are available:
+## Stack
+- React 19 + Vite 6
+- Redux Toolkit
+- Firebase (App + Realtime Database)
+- framer-motion (progressive, JIT-loaded)
+- react-markdown + remark/rehype (lazy-loaded on blog post route)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Performance notes
+- Route-level code-splitting for BlogPostPage via `React.lazy`
+- Markdown renderer and plugins lazy-loaded on the post route
+- framer-motion dynamically imported on demand (first expand click)
+- Vite `manualChunks` splits large vendor bundles (react/router/firebase/motion/markdown)
