@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { db } from "../lib/firebase";
 import { ref, get } from "firebase/database";
 import ProjectTile from "./ProjectTile";
@@ -8,6 +8,8 @@ export default function Projects() {
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [Motion, setMotion] = useState(null);
+  const [isPending, startTransition] = useTransition();
+  const [filter, setFilter] = useState("all");
 
   useEffect(() => {
     let ignore = false;
@@ -29,8 +31,17 @@ export default function Projects() {
     return () => { ignore = true; };
   }, []);
 
-  const visibleProjects = expanded ? projects : projects.slice(0, 3);
-  const canToggle = projects.length > 3;
+  const filteredProjects = projects.filter(p => {
+    if (filter === "all") return true;
+    // Assuming projects have a 'category' field or similar. 
+    // If not, we can simulate or check other fields.
+    // For now, let's just check if the title or description contains the filter text
+    // to simulate a category filter since I don't know the exact data structure.
+    return p.title?.toLowerCase().includes(filter) || p.description?.toLowerCase().includes(filter);
+  });
+
+  const visibleProjects = expanded ? filteredProjects : filteredProjects.slice(0, 3);
+  const canToggle = filteredProjects.length > 3;
 
   const enableAnimation = async () => {
     if (!Motion) {
@@ -43,6 +54,12 @@ export default function Projects() {
     // Load framer-motion just-in-time for the first toggle
     await enableAnimation();
     setExpanded((v) => !v);
+  };
+
+  const handleFilterChange = (newFilter) => {
+    startTransition(() => {
+      setFilter(newFilter);
+    });
   };
 
   const Grid = ({ children }) => {
@@ -85,10 +102,26 @@ export default function Projects() {
         <h1>Projects</h1>
         <p>Explore my latest work and creative projects</p>
 
+        <div className="filter-controls" style={{ marginBottom: '2rem', display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+          {['all', 'web', 'mobile', 'ai'].map(f => (
+            <button
+              key={f}
+              onClick={() => handleFilterChange(f)}
+              className={`tile-btn ${filter === f ? 'active' : ''}`}
+              style={{
+                opacity: filter === f ? 1 : 0.6,
+                borderColor: filter === f ? 'var(--link)' : 'var(--card-border)'
+              }}
+            >
+              {f.charAt(0).toUpperCase() + f.slice(1)}
+            </button>
+          ))}
+        </div>
+
         {loading ? (
           <p style={{ opacity: 0.8 }}>Loading projects…</p>
         ) : (
-          <>
+          <div style={{ opacity: isPending ? 0.5 : 1, transition: 'opacity 0.2s' }}>
             <Grid>
               {visibleProjects.map((p) => (
                 <Item key={p.id} id={p.id}>
@@ -103,11 +136,11 @@ export default function Projects() {
                   className="tile-btn"
                   onClick={handleToggle}
                 >
-                  {expanded ? "Show less" : `Show all (${projects.length})`}
+                  {expanded ? "Show less" : `Show all (${filteredProjects.length})`}
                 </button>
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
     </section>

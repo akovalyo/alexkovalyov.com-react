@@ -33,3 +33,5 @@ dist-ssr
 src/assets/posts/*
 dist/*
 src/firebase-config.js
+firebase.json
+.firebase/hosting.ZGlzdA.cache

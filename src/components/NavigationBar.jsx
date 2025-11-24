@@ -1,8 +1,31 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { scrollToSection, scrollToTop } from "../utils/navigation";
-import { motion, useTransform, useMotionValue } from "framer-motion";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
-import Logo from "../assets/ak.png"; 
+import Logo from "../assets/ak.png";
+
+function DockItem({ mouseX, children, onClick, title }) {
+  const ref = useRef(null);
+  const distance = useTransform(mouseX, (val) => {
+    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
+    return val - bounds.x - bounds.width / 2;
+  });
+
+  const widthSync = useTransform(distance, [-150, 0, 150], [40, 80, 40]);
+  const width = useSpring(widthSync, { mass: 0.1, stiffness: 150, damping: 12 });
+
+  return (
+    <motion.button
+      ref={ref}
+      style={{ width, height: width }}
+      onClick={onClick}
+      className="dock-item"
+      title={title}
+    >
+      {children}
+    </motion.button>
+  );
+}
 
 export default function NavigationBar({ scrollY }) {
   const [isDarkMode, setIsDarkMode] = useState(() => {
@@ -13,9 +36,9 @@ export default function NavigationBar({ scrollY }) {
     }
     return true; // default to dark
   });
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const mouseX = useMotionValue(Infinity);
 
   useEffect(() => {
     const theme = isDarkMode ? "dark" : "light";
@@ -27,16 +50,9 @@ export default function NavigationBar({ scrollY }) {
     }
   }, [isDarkMode]);
 
-  // Optional scroll motion: default to fully visible when not provided
-  const fallbackScroll = useMotionValue(200);
-  const baseScroll = scrollY ?? fallbackScroll;
-  const opacity = useTransform(baseScroll, [0, 200], [0, 1]);
-
   const onHome = location.pathname === "/";
 
   const goHome = () => {
-    // Close mobile menu when navigating
-    setIsMenuOpen(false);
     if (onHome) {
       scrollToTop();
     } else {
@@ -45,8 +61,6 @@ export default function NavigationBar({ scrollY }) {
   };
 
   const goSection = (sectionId) => {
-    // Close mobile menu when navigating
-    setIsMenuOpen(false);
     if (onHome) {
       scrollToSection(sectionId);
     } else {
@@ -55,100 +69,32 @@ export default function NavigationBar({ scrollY }) {
   };
 
   return (
-    <motion.nav style={{ opacity }} className={"main-nav"}>
-      <div className="nav-container">
-        {/* Logo/Brand */}
-        <div className="nav-brand">
-          <button onClick={goHome} className="brand-btn">
-            <img src={Logo} alt="Logo" className="nav-logo" />
-          </button>
-        </div>
-
-        {/* Navigation Links (desktop) */}
-        <div className="nav-links">
-          <button onClick={goHome} className="nav-link">
-            Home
-          </button>
-          <button
-            onClick={() => goSection("projects-section")}
-            className="nav-link"
-          >
-            Projects
-          </button>
-          <button
-            onClick={() => goSection("blog-section")}
-            className="nav-link"
-          >
-            Blog
-          </button>
-          <button
-            onClick={() => goSection("contact-section")}
-            className="nav-link"
-          >
-            Contact
-          </button>
-        </div>
-
-        {/* Utility buttons */}
-        <div className="nav-utils">
-          <button
-            className="nav-util-btn theme-btn"
-            onClick={() => setIsDarkMode(!isDarkMode)}
-            title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-          >
-            {isDarkMode ? (
-              <svg
-                width="20"
-                height="20"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.929zm14.85 14.85l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm-14.85 0l2.121-2.121L7.05 18.364l-1.414 1.414-2.121-2.121zm14.85-14.85L16.95 5.636l1.414-1.414 2.121 2.121-1.414 1.414zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z" />
-              </svg>
-            ) : (
-              <svg
-                width="20"
-                height="20"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path d="M21.64 13a1 1 0 0 0-1.05-.14 8.05 8.05 0 0 1-3.37.73A8.15 8.15 0 0 1 9.08 5.49a8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27A10.15 10.15 0 0 0 17.22 15.63a9.79 9.79 0 0 0 2.1-.22A8.11 8.11 0 0 1 12.14 19.69z" />
-              </svg>
-            )}
-          </button>
-
-          {/* Mobile menu toggle (shown on small screens) */}
-          <button
-            className="nav-util-btn menu-toggle"
-            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={isMenuOpen}
-            onClick={() => setIsMenuOpen((v) => !v)}
-            title={isMenuOpen ? "Close menu" : "Open menu"}
-          >
-            {isMenuOpen ? (
-              // Close (X) icon
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7a1 1 0 1 0-1.41 1.41L10.59 12l-4.9 4.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.9a1 1 0 0 0 1.41-1.41L13.41 12l4.9-4.89a1 1 0 0 0-.01-1.4z" />
-              </svg>
-            ) : (
-              // Hamburger icon
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z" />
-              </svg>
-            )}
-          </button>
-        </div>
+    <motion.nav
+      className="dock-nav"
+      onMouseMove={(e) => mouseX.set(e.pageX)}
+      onMouseLeave={() => mouseX.set(Infinity)}
+    >
+      <div className="dock-container">
+        <DockItem mouseX={mouseX} onClick={goHome} title="Home">
+          <img src={Logo} alt="Logo" className="dock-icon" style={{ borderRadius: '50%' }} />
+        </DockItem>
+        <DockItem mouseX={mouseX} onClick={() => goSection("projects-section")} title="Projects">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="dock-icon"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        </DockItem>
+        <DockItem mouseX={mouseX} onClick={() => goSection("blog-section")} title="Blog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="dock-icon"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        </DockItem>
+        <DockItem mouseX={mouseX} onClick={() => goSection("contact-section")} title="Contact">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="dock-icon"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+        </DockItem>
+        <DockItem mouseX={mouseX} onClick={() => setIsDarkMode(!isDarkMode)} title={isDarkMode ? "Light Mode" : "Dark Mode"}>
+          {isDarkMode ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="dock-icon"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="dock-icon"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          )}
+        </DockItem>
       </div>
-
-      {/* Mobile dropdown menu */}
-      {isMenuOpen && (
-        <div className="mobile-menu">
-          <button onClick={goHome} className="nav-link">Home</button>
-          <button onClick={() => goSection("projects-section")} className="nav-link">Projects</button>
-          <button onClick={() => goSection("blog-section")} className="nav-link">Blog</button>
-          <button onClick={() => goSection("contact-section")} className="nav-link">Contact</button>
-        </div>
-      )}
     </motion.nav>
   );
 }
